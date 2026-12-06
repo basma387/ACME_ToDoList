@@ -1,132 +1,149 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:providertask/counter_cubit.dart';
+import 'package:providertask/theme/colors.dart';
+import 'package:providertask/theme/textStyles.dart';
+import 'package:providertask/todo_cubit.dart';
+import 'package:providertask/todo_state.dart';
+import 'package:providertask/widgets/taskTile.dart';
 
-class ToDo extends StatefulWidget {
-  const ToDo({super.key});
-
-  @override
-  State<ToDo> createState() => _CreateToDoState();
-}
-
-class _CreateToDoState extends State<ToDo> {
-  final List<Map<String, dynamic>> _todos = [
-    {'label': 'Buy groceries', 'done': false},
-    {'label': 'Walk the dog', 'done': true},
-    {'label': 'Write Flutter code', 'done': false},
-  ];
+class TodoScreen extends StatelessWidget {
+  const TodoScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: const Color(0xff083D77),
-          centerTitle: true,
-          title: const Text(
-            "To Do List",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Color(0xffF4D35E),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight:Radius.circular(20), 
-                  ),
-                ),
-                child:Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(children: [
-                      Padding(padding: EdgeInsets.all(10)),
-                      Text("Tasks Completed", style:TextStyle(color:Colors.white, fontSize:18, fontWeight:FontWeight.w300)),
-                      BlocBuilder <CounterCubit,int>(
-                        builder:(context,state){
-                          return Center(child: Text(state.toString(),)
-                          );
-                        }
-                      )
-                    ],
-                    ),
+    return BlocProvider(
+      create: (_) => TodoCubit(),
+      child: const _TodoView(),
+    );
+  }
+}
 
-                    Column(children: [
-                      Padding(padding: EdgeInsets.all(10)),
-                      Text("Pending Tasks", style:TextStyle(color:Colors.white, fontSize:18, fontWeight:FontWeight.w300)),
-                      BlocBuilder <CounterCubit,int>(
-                        builder:(context,state){
-                          return Center(child: Text(state.toString(),)
-                          );
-                        }
-                      )
-                    ],
-                    ),
-                ],
-                )
-              ),
-              for (int i = 0; i < _todos.length; i++)
-                _buildListItem(
-                  label: _todos[i]['label'] as String,
-                  taskIsDone: _todos[i]['done'] as bool,
-                  onChanged: (value) {
-                    setState(() {
-                      _todos[i]['done'] = value;
-                    });
-                    final cubit = context.read<CounterCubit>();
-                    value ? cubit.increment() : cubit.decrement();
-                  },
-                ),
-            ],
+class _TodoView extends StatelessWidget {
+  const _TodoView();
+
+  
+  void _showAddTaskDialog(BuildContext context) {
+    final TextEditingController controller = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text("New Task"),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: "Enter task title"),
           ),
-        ),
-      );
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final title = controller.text.trim();
+                if (title.isNotEmpty) {
+                  context.read<TodoCubit>().addTask(title);
+                  Navigator.pop(dialogContext); // close dialog
+                }
+              },
+              child: const Text("Add"),
+            ),
+          ],
+        );
+      },
+    );
   }
 
-  Widget _buildListItem({
-  required String label,
-  required bool taskIsDone,
-  required ValueChanged<bool> onChanged,
-}) {
-  return Container(
-    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-    padding: const EdgeInsets.all(5),
-    decoration: BoxDecoration(
-      color: const Color(0xffDA4167),
-      borderRadius: BorderRadius.circular(30),
-    ),
-    child: Row(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.normal,
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ColorManager.beige,
+      appBar: AppBar(
+        backgroundColor: ColorManager.green,
+        centerTitle: true,
+        title: Text(
+          "To Do List",
+          style: TextStyles.title,
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Container(
+              margin: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: ColorManager.lightOrange, 
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: BlocBuilder<TodoCubit, TodoState>(
+                builder: (context, state) {
+                  if (state is! TodoLoaded) {
+                    return const Center(child: Text("No tasks yet. Add one!"));
+                  }
+
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            Text(
+                              "Completed: ${state.numOfCompletedTasks}",
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              "Uncompleted: ${state.numOfUncompletedTasks}",
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
+                      
+                      Expanded(
+                        child: state.tasks.isEmpty
+                            ? const Center(child: Text("No tasks yet."))
+                            : ListView.builder(
+                                itemCount: state.tasks.length,
+                                itemBuilder: (context, index) {
+                                  final task = state.tasks[index];
+                                  return TaskTile(
+                                    task: task,
+                                    onToggle: () => context.read<TodoCubit>().toggleTask(task.id),
+                                    onDelete: () => context.read<TodoCubit>().deleteTask(task.id),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
-        ),
-        const Spacer(),
-        Checkbox(
-          checkColor: Colors.white,
-          activeColor: const Color(0xff083D77),
-          value: taskIsDone,
-          onChanged: (bool? value) {
-            if (value != null) onChanged(value);
-          },
-        ),
-      ],
-    ),
-  );
-}
+
+          Padding(
+            padding: const EdgeInsets.only(bottom: 30),
+            child: ElevatedButton(
+              onPressed: () => _showAddTaskDialog(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ColorManager.darkOrange,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
+              ),
+              child: Text(
+                "Add Task",
+                style: TextStyles.task,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

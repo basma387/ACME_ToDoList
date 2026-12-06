@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart'; 
 import 'package:providertask/todo.dart';
-import 'package:providertask/counter_cubit.dart'; 
+
 
 void main() {
   runApp(const MyApp());
@@ -13,10 +12,8 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: BlocProvider(      
-        create: (context) => CounterCubit(0),
-        child: const ToDo(),
-      ),
+      debugShowCheckedModeBanner: false,
+      home: TodoScreen(),
     );
   }
 }
