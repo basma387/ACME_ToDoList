@@ -14,9 +14,8 @@ class TaskTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       padding: const EdgeInsets.all(5),
-      // REMOVED: color: ColorManager.darkOrange,
       decoration: BoxDecoration(
-        color: ColorManager.darkOrange, // MOVED IT HERE
+        color: ColorManager.darkOrange, 
         border: Border.all(color: const Color(0xff2F0700), width: 2.0),
         borderRadius: BorderRadius.circular(30),
       ),
